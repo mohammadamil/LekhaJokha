@@ -391,11 +391,13 @@ const aiReady=()=>!!(aiKey()||AI_PROXY);
 async function geminiAnswer(q){
  const model=(localStorage.getItem("gmodel")||"gemini-2.5-flash").trim();
  const data=txs.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,600).map(x=>`${x.date}|${x.dir==="gave"?"GAVE":"GOT"}|${x.person}|${x.amount}|${x.note||""}`).join("\n");
- if(!aiKey()){
+if(!aiKey()){
   if(localStorage.getItem("aiconsent")!=="1"){if(!confirm(t("aiConsent")))throw new Error(t("aiDeclined"));localStorage.setItem("aiconsent","1")}
   const r0=await fetch(AI_PROXY,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({q,data,today:today()})});
-  const j0=await r0.json().catch(()=>({}));
-  if(!r0.ok)throw new Error(j0.error||("HTTP "+r0.status));
+  const rawText=await r0.text();
+  let j0={};
+  try{j0=JSON.parse(rawText)}catch{}
+  if(!r0.ok)throw new Error(j0.error||rawText||("HTTP "+r0.status));
   return j0.answer||"(no answer)";
  }
  const sys="You are an assistant inside a personal khata (money ledger) app. Today is "+today()+". Each data line is date|direction|person|amount|note. GAVE = the user gave/paid money to that person. GOT = the user received money from that person. For each person, balance = sum(GAVE) - sum(GOT): positive means the person owes the user (lena hai), negative means the user owes the person (dena hai). Use only this data, add up carefully and show exact rupee amounts. Answer briefly in the same language as the question (Hindi, English or Hinglish).";
