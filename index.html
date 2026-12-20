@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<title>Khata</title>
+<style>
+:root{--bg:#f6f7f5;--card:#fff;--ink:#1b1f1e;--mute:#6b7572;--line:#e3e7e5;--brand:#0f766e;--red:#b42318;--green:#067647}
+@media(prefers-color-scheme:dark){:root{--bg:#121514;--card:#1b201f;--ink:#eef2f0;--mute:#9aa6a2;--line:#2a312f;--brand:#2dd4bf;--red:#f97066;--green:#4ade80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Noto Sans Devanagari",sans-serif;padding-bottom:76px}
+header{position:sticky;top:0;background:var(--brand);color:#fff;padding:14px 16px;font-weight:700;font-size:18px;z-index:5}
+@media(prefers-color-scheme:dark){header{color:#06201c}}
+main{padding:14px;max-width:640px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mute{color:var(--mute);font-size:14px}
+.pos{color:var(--green);font-weight:700}.neg{color:var(--red);font-weight:700}
+input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;margin:4px 0 10px}
+button{font:inherit;border:0;border-radius:10px;padding:12px 16px;background:var(--brand);color:#fff;font-weight:600;cursor:pointer}
+@media(prefers-color-scheme:dark){button{color:#06201c}}
+button.ghost{background:transparent;color:var(--brand);border:1px solid var(--line)}
+button.danger{background:var(--red);color:#fff}
+.seg{display:flex;gap:8px;margin-bottom:10px}.seg button{flex:1;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.seg button.on.gave{background:var(--red);color:#fff;border-color:var(--red)}
+.seg button.on.got{background:var(--green);color:#fff;border-color:var(--green)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;color:var(--mute);border-radius:0;padding:12px 4px;font-size:13px}
+nav button.on{color:var(--brand)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chips button{padding:6px 12px;font-size:13px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.chips button.on{background:var(--brand);color:#fff}
+.hidden{display:none}
+.sum{display:flex;gap:10px}.sum .card{flex:1;margin:0 0 12px}
+.big{font-size:20px;font-weight:800}
+a.link{color:var(--brand)}
+</style>
+</head>
+<body>
+<header id="title">Khata</header>
+<main id="app"></main>
+<nav>
+  <button data-t="home" id="n-home"></button>
+  <button data-t="add" id="n-add"></button>
+  <button data-t="hist" id="n-hist"></button>
+  <button data-t="set" id="n-set"></button>
+</nav>
+<script>
+"use strict";
+/* ---------- i18n ---------- */
+const T={
+en:{app:"Khata",home:"People",add:"Add",hist:"History",set:"Settings",
+ gave:"You gave",got:"You got",theyOwe:"They owe you",youOwe:"You owe them",settled:"Settled",
+ totalOwed:"To receive",totalOwe:"To pay",quick:"Quick entry",quickPh:"e.g. paid Ramesh 500 chai",parse:"Fill form",
+ person:"Person",amount:"Amount (₹)",date:"Date",note:"Note (optional)",save:"Save",cancel:"Cancel",
+ noPeople:"No transactions yet. Tap Add to start.",search:"Search name, note, amount…",
+ all:"All",thisWeek:"This week",lastWeek:"Last week",thisMonth:"This month",
+ noResults:"Nothing found.",del:"Delete",delAsk:"Delete this transaction?",
+ lang:"Language",backup:"Backup & restore",export:"Download backup",import:"Restore from backup file",
+ backupNote:"All data stays on this phone. Download a backup regularly and keep it in Google Drive or send it to yourself.",
+ imported:"Restored. New entries added:",bad:"That file is not a valid backup.",
+ needFields:"Enter a person and an amount.",saved:"Saved",
+ install:"To install: browser menu → Add to Home screen.",
+ gaveTo:"Gave to",gotFrom:"Got from",tx:"transactions",back:"Back",
+ lastBackup:"Last backup",never:"never",importsSoon:"PhonePe screenshot/PDF import: coming next."},
+hi:{app:"खाता",home:"लोग",add:"जोड़ें",hist:"इतिहास",set:"सेटिंग",
+ gave:"आपने दिए",got:"आपको मिले",theyOwe:"उन्हें आपको देना है",youOwe:"आपको उन्हें देना है",settled:"हिसाब बराबर",
+ totalOwed:"लेना है",totalOwe:"देना है",quick:"जल्दी एंट्री",quickPh:"जैसे: रमेश को 500 दिए चाय",parse:"फ़ॉर्म भरें",
+ person:"व्यक्ति",amount:"राशि (₹)",date:"तारीख़",note:"नोट (वैकल्पिक)",save:"सेव करें",cancel:"रद्द करें",
+ noPeople:"अभी कोई लेन-देन नहीं। शुरू करने के लिए “जोड़ें” दबाएँ।",search:"नाम, नोट, राशि खोजें…",
+ all:"सभी",thisWeek:"इस हफ़्ते",lastWeek:"पिछले हफ़्ते",thisMonth:"इस महीने",
+ noResults:"कुछ नहीं मिला।",del:"हटाएँ",delAsk:"यह लेन-देन हटाएँ?",
+ lang:"भाषा",backup:"बैकअप और रीस्टोर",export:"बैकअप डाउनलोड करें",import:"बैकअप फ़ाइल से रीस्टोर करें",
+ backupNote:"सारा डेटा इसी फ़ोन में रहता है। नियमित बैकअप डाउनलोड करें और Google Drive में रखें या खुद को भेज दें।",
+ imported:"रीस्टोर हो गया। नई एंट्री:",bad:"यह फ़ाइल सही बैकअप नहीं है।",
+ needFields:"व्यक्ति और राशि भरें।",saved:"सेव हो गया",
+ install:"इंस्टॉल करने के लिए: ब्राउज़र मेन्यू → Add to Home screen।",
+ gaveTo:"किसे दिए",gotFrom:"किससे मिले",tx:"लेन-देन",back:"वापस",
+ lastBackup:"पिछला बैकअप",never:"कभी नहीं",importsSoon:"PhonePe स्क्रीनशॉट/PDF इम्पोर्ट: अगले चरण में।"}
+};
+let lang=localStorage.getItem("lang")||((navigator.language||"").startsWith("hi")?"hi":"en");
+const t=k=>T[lang][k]||k;
+
+/* ---------- storage (IndexedDB) ---------- */
+let db;
+function openDB(){return new Promise((res,rej)=>{
+ const r=indexedDB.open("khata",1);
+ r.onupgradeneeded=()=>{r.result.createObjectStore("tx",{keyPath:"id"})};
+ r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error);
+})}
+const store=m=>db.transaction("tx",m).objectStore("tx");
+const allTx=()=>new Promise(r=>{const q=store("readonly").getAll();q.onsuccess=()=>r(q.result)});
+const putTx=o=>new Promise(r=>{const q=store("readwrite").put(o);q.onsuccess=()=>r()});
+const delTx=id=>new Promise(r=>{const q=store("readwrite").delete(id);q.onsuccess=()=>r()});
+
+/* ---------- helpers ---------- */
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const inr=n=>"₹"+Number(n).toLocaleString("en-IN",{maximumFractionDigits:2});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>s.trim().replace(/\s+/g," ");
+const key=s=>norm(s).toLowerCase();
+function startOfWeek(d){const x=new Date(d);const day=(x.getDay()+6)%7;x.setDate(x.getDate()-day);x.setHours(0,0,0,0);return x}
+function inRange(dateStr,range){
+ if(range==="all")return true;
+ const d=new Date(dateStr+"T00:00:00"),now=new Date();
+ const w=startOfWeek(now);
+ if(range==="thisWeek")return d>=w;
+ if(range==="lastWeek"){const p=new Date(w);p.setDate(p.getDate()-7);return d>=p&&d<w}
+ if(range==="thisMonth")return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();
+ return true;
+}
+function toast(m){const e=document.createElement("div");e.textContent=m;
+ e.style.cssText="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:20px;z-index:20";
+ document.body.appendChild(e);setTimeout(()=>e.remove(),1800)}
+
+/* ---------- quick-entry parser (Hindi + English) ---------- */
+const GAVE=["paid","pay","gave","give","sent","send","diye","diya","दिए","दिये","दिया","भेजे","भेजा","चुकाए","चुकाया"];
+const GOT=["received","got","get","recd","mile","mila","मिले","मिला","लिए","लिये","लिया","आए","आया"];
+const STOP=["to","from","for","ko","se","ka","ki","ke","को","से","का","की","के","रुपये","rupees","rs","inr","₹","by","paid","ne","ने"];
+function parseQuick(text){
+ const out={person:"",amount:"",dir:null,note:""};
+ let s=text.replace(/[,]/g,"");
+ const m=s.match(/(\d+(?:\.\d+)?)/);
+ if(m){out.amount=m[1];s=s.replace(m[0]," ")}
+ const words=norm(s).split(" ").filter(Boolean);
+ const rest=[];
+ for(const w of words){
+  const lw=w.toLowerCase().replace(/[.:;!?]/g,"");
+  if(GAVE.includes(lw)){out.dir=out.dir||"gave";continue}
+  if(GOT.includes(lw)){out.dir=out.dir||"got";continue}
+  if(STOP.includes(lw)||lw==="₹"||lw==="rs")continue;
+  rest.push(w);
+ }
+ if(rest.length){out.person=rest[0];out.note=rest.slice(1).join(" ")}
+ return out;
+}
+
+/* ---------- state ---------- */
+let tab="home",txs=[],personView=null,hist={q:"",range:"all"};
+let form={dir:"gave",person:"",amount:"",date:today(),note:""};
+
+function balances(list){
+ const m={};
+ for(const x of list){
+  const k=key(x.person);
+  const b=m[k]||(m[k]={name:norm(x.person),gave:0,got:0,n:0,last:""});
+  b[x.dir]+=x.amount;b.n++;if(x.date>b.last)b.last=x.date;
+ }
+ return Object.values(m).map(b=>({...b,net:b.gave-b.got})).sort((a,b)=>Math.abs(b.net)-Math.abs(a.net));
+}
+function balText(net){
+ if(Math.abs(net)<0.005)return `<span class="mute">${t("settled")}</span>`;
+ return net>0?`<span class="pos">${inr(net)}<br><small class="mute">${t("theyOwe")}</small></span>`
+            :`<span class="neg">${inr(-net)}<br><small class="mute">${t("youOwe")}</small></span>`;
+}
+function txRow(x,showPerson=true){
+ const gave=x.dir==="gave";
+ return `<div class="card"><div class="row"><div>
+  <b>${showPerson?esc(x.person):(gave?t("gave"):t("got"))}</b>
+  <div class="mute">${x.date}${x.note?" · "+esc(x.note):""}${showPerson?" · "+(gave?t("gave"):t("got")):""}</div></div>
+  <div style="text-align:right"><span class="${gave?"neg":"pos"}">${gave?"−":"+"}${inr(x.amount)}</span><br>
+  <button class="ghost" style="padding:4px 10px;font-size:12px" onclick="removeTx('${x.id}')">${t("del")}</button></div></div></div>`;
+}
+
+/* ---------- views ---------- */
+function vHome(){
+ if(personView){
+  const list=txs.filter(x=>key(x.person)===personView).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+  const b=balances(list)[0];
+  return `<button class="ghost" onclick="personView=null;render()">← ${t("back")}</button>
+   <div class="card" style="margin-top:12px"><div class="row"><div><b style="font-size:18px">${esc(b.name)}</b><div class="mute">${b.n} ${t("tx")}</div></div>${balText(b.net)}</div>
+   <div class="row mute" style="margin-top:8px"><span>${t("gave")}: ${inr(b.gave)}</span><span>${t("got")}: ${inr(b.got)}</span></div></div>
+   <button style="width:100%;margin-bottom:12px" onclick="addFor('${esc(b.name).replace(/'/g,"\\'")}')">+ ${t("add")}</button>
+   ${list.map(x=>txRow(x,false)).join("")}`;
+ }
+ const bs=balances(txs);
+ const recv=bs.filter(b=>b.net>0).reduce((a,b)=>a+b.net,0),pay=bs.filter(b=>b.net<0).reduce((a,b)=>a-b.net,0);
+ if(!bs.length)return `<div class="card mute">${t("noPeople")}</div>`;
+ return `<div class="sum"><div class="card"><div class="mute">${t("totalOwed")}</div><div class="big pos">${inr(recv)}</div></div>
+  <div class="card"><div class="mute">${t("totalOwe")}</div><div class="big neg">${inr(pay)}</div></div></div>`+
+  bs.map(b=>`<div class="card" style="cursor:pointer" onclick="personView='${key(b.name).replace(/'/g,"\\'")}';render()"><div class="row"><div><b>${esc(b.name)}</b><div class="mute">${b.n} ${t("tx")} · ${b.last}</div></div>${balText(b.net)}</div></div>`).join("");
+}
+function vAdd(){
+ return `<div class="card"><label class="mute">${t("quick")}</label>
+  <input id="q" placeholder="${esc(t("quickPh"))}" onkeydown="if(event.key==='Enter')applyQuick()">
+  <button class="ghost" onclick="applyQuick()">${t("parse")}</button></div>
+  <div class="card">
+  <div class="seg"><button class="gave ${form.dir==="gave"?"on":""}" onclick="setDir('gave')">${t("gave")}</button>
+  <button class="got ${form.dir==="got"?"on":""}" onclick="setDir('got')">${t("got")}</button></div>
+  <label class="mute">${t("person")}</label><input id="f-person" list="people" value="${esc(form.person)}" autocomplete="off">
+  <datalist id="people">${balances(txs).map(b=>`<option value="${esc(b.name)}">`).join("")}</datalist>
+  <label class="mute">${t("amount")}</label><input id="f-amount" type="number" inputmode="decimal" min="0" step="any" value="${esc(form.amount)}">
+  <label class="mute">${t("date")}</label><input id="f-date" type="date" value="${form.date}">
+  <label class="mute">${t("note")}</label><input id="f-note" value="${esc(form.note)}">
+  <button style="width:100%" onclick="saveForm()">${t("save")}</button></div>
+  <p class="mute">${t("importsSoon")}</p>`;
+}
+function filtered(){
+ const q=hist.q.toLowerCase();
+ return txs.filter(x=>inRange(x.date,hist.range)&&(!q||(x.person+" "+x.note+" "+x.amount).toLowerCase().includes(q)))
+  .sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+}
+function vHist(){
+ const list=filtered();
+ const ranges=["all","thisWeek","lastWeek","thisMonth"];
+ return `<input id="s" placeholder="${esc(t("search"))}" value="${esc(hist.q)}" oninput="hist.q=this.value;renderList()">
+  <div class="chips">${ranges.map(r=>`<button class="${hist.range===r?"on":""}" onclick="hist.range='${r}';render()">${t(r)}</button>`).join("")}</div>
+  <div id="hl">${histBody(list)}</div>`;
+}
+function histBody(list){
+ if(!list.length)return `<div class="card mute">${t("noResults")}</div>`;
+ const g=list.filter(x=>x.dir==="gave").reduce((a,x)=>a+x.amount,0),r=list.filter(x=>x.dir==="got").reduce((a,x)=>a+x.amount,0);
+ return `<div class="row mute" style="margin-bottom:8px"><span>${t("gave")}: <b class="neg">${inr(g)}</b></span><span>${t("got")}: <b class="pos">${inr(r)}</b></span></div>`+list.map(x=>txRow(x)).join("");
+}
+function renderList(){document.getElementById("hl").innerHTML=histBody(filtered())}
+function vSet(){
+ const lb=localStorage.getItem("lastBackup");
+ return `<div class="card"><b>${t("lang")}</b><div class="seg" style="margin-top:8px">
+  <button class="${lang==="en"?"on got":""}" onclick="setLang('en')">English</button>
+  <button class="${lang==="hi"?"on got":""}" onclick="setLang('hi')">हिन्दी</button></div></div>
+  <div class="card"><b>${t("backup")}</b><p class="mute">${t("backupNote")}</p>
+  <p class="mute">${t("lastBackup")}: ${lb?new Date(lb).toLocaleString():t("never")}</p>
+  <button style="width:100%;margin-bottom:10px" onclick="exportData()">${t("export")}</button>
+  <button class="ghost" style="width:100%" onclick="document.getElementById('imp').click()">${t("import")}</button>
+  <input id="imp" type="file" accept="application/json,.json" class="hidden" onchange="importData(this.files[0])"></div>
+  <p class="mute">${t("install")}</p>`;
+}
+
+function render(){
+ document.documentElement.lang=lang;
+ document.getElementById("title").textContent=t("app");
+ for(const k of ["home","add","hist","set"]){
+  const b=document.getElementById("n-"+k);b.textContent=({home:"👥 ",add:"➕ ",hist:"🔎 ",set:"⚙️ "}[k])+t(k);
+  b.className=tab===k?"on":"";b.onclick=()=>{tab=k;if(k!=="home")personView=null;render()};
+ }
+ const v={home:vHome,add:vAdd,hist:vHist,set:vSet}[tab]();
+ document.getElementById("app").innerHTML=v;
+}
+
+/* ---------- actions ---------- */
+function setDir(d){readForm();form.dir=d;render()}
+function readForm(){
+ const g=id=>document.getElementById(id);
+ if(g("f-person")){form.person=g("f-person").value;form.amount=g("f-amount").value;form.date=g("f-date").value;form.note=g("f-note").value}
+}
+function applyQuick(){
+ const p=parseQuick(document.getElementById("q").value);
+ readForm();
+ if(p.person)form.person=p.person;if(p.amount)form.amount=p.amount;if(p.dir)form.dir=p.dir;if(p.note)form.note=p.note;
+ render();
+}
+function addFor(name){form={dir:"gave",person:name,amount:"",date:today(),note:""};tab="add";render()}
+async function saveForm(){
+ readForm();
+ const amt=parseFloat(form.amount);
+ if(!norm(form.person)||!(amt>0)){toast(t("needFields"));return}
+ // reuse existing spelling of a known person (case-insensitive)
+ const known=txs.find(x=>key(x.person)===key(form.person));
+ await putTx({id:uid(),person:known?known.person:norm(form.person),dir:form.dir,amount:amt,date:form.date||today(),note:norm(form.note),created:Date.now()});
+ const keepDir=form.dir;
+ form={dir:keepDir,person:"",amount:"",date:today(),note:""};
+ await load();tab="home";personView=null;toast(t("saved"));render();
+}
+async function removeTx(id){
+ if(!confirm(t("delAsk")))return;
+ await delTx(id);await load();render();
+}
+function setLang(l){lang=l;localStorage.setItem("lang",l);render()}
+function exportData(){
+ const blob=new Blob([JSON.stringify({app:"khata",version:1,exported:new Date().toISOString(),tx:txs},null,1)],{type:"application/json"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+ a.download="khata-backup-"+today()+".json";document.body.appendChild(a);a.click();a.remove();
+ localStorage.setItem("lastBackup",new Date().toISOString());render();
+}
+async function importData(file){
+ if(!file)return;
+ try{
+  const d=JSON.parse(await file.text());
+  if(!d||d.app!=="khata"||!Array.isArray(d.tx))throw 0;
+  const have=new Set(txs.map(x=>x.id));let n=0;
+  for(const x of d.tx){
+   if(!x||!x.id||!x.person||!(x.amount>0)||!["gave","got"].includes(x.dir)||!/^\d{4}-\d{2}-\d{2}$/.test(x.date||""))continue;
+   if(have.has(x.id))continue;
+   await putTx({id:String(x.id),person:String(x.person),dir:x.dir,amount:Number(x.amount),date:x.date,note:String(x.note||""),created:x.created||Date.now()});n++;
+  }
+  await load();render();toast(t("imported")+" "+n);
+ }catch(e){toast(t("bad"))}
+}
+async function load(){txs=await allTx()}
+
+/* ---------- boot ---------- */
+(async()=>{
+ await openDB();await load();render();
+ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+ if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+})();
+</script>
+</body>
+</html>
