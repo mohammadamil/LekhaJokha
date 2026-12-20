@@ -1,4 +1,4 @@
-const CACHE = "khata-v3";
+const CACHE = "khata-v4";
 const FILES = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {

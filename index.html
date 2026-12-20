@@ -28,7 +28,7 @@ button.danger{background:var(--red);color:#fff}
 .seg button.on.gave{background:var(--red);color:#fff;border-color:var(--red)}
 .seg button.on.got{background:var(--green);color:#fff;border-color:var(--green)}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;background:none;color:var(--mute);border-radius:0;padding:12px 4px;font-size:13px}
+nav button{flex:1;background:none;color:var(--mute);border-radius:0;padding:8px 2px;font-size:12px;line-height:1.3}
 nav button.on{color:var(--brand)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .chips button{padding:6px 12px;font-size:13px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
@@ -37,6 +37,9 @@ nav button.on{color:var(--brand)}
 .sum{display:flex;gap:10px}.sum .card{flex:1;margin:0 0 12px}
 .big{font-size:20px;font-weight:800}
 a.link{color:var(--brand)}
+.me{background:var(--brand);color:#fff;margin-left:30px}
+@media(prefers-color-scheme:dark){.me{color:#06201c}}
+.ans .row{padding:6px 0;border-top:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -45,6 +48,7 @@ a.link{color:var(--brand)}
 <nav>
   <button data-t="home" id="n-home"></button>
   <button data-t="add" id="n-add"></button>
+  <button data-t="ask" id="n-ask"></button>
   <button data-t="hist" id="n-hist"></button>
   <button data-t="set" id="n-set"></button>
 </nav>
@@ -68,7 +72,15 @@ en:{app:"Khata",home:"People",add:"Add",hist:"History",set:"Settings",
  lastBackup:"Last backup",never:"never",importsSoon:"PhonePe screenshot/PDF import: coming next.",
  textHelp:"Type what you paid or received — one or many",textPh:"aaj 500 riyaz ko diye 200 aman ko",check:"Check",examples:"Examples",
  noParse:"Could not find an amount. Try: aaj 500 riyaz ko diye",checkHelp:"Check the details, fix anything wrong, then save.",saveAll:"Save all",editText:"Edit text",
- netLabel:"Net balance (to receive − to pay)",secReceive:"To receive (lena hai)",secPay:"To pay (dena hai)",secSettled:"Settled (nothing left)"},
+ netLabel:"Net balance (to receive − to pay)",secReceive:"To receive (lena hai)",secPay:"To pay (dena hai)",secSettled:"Settled (nothing left)",
+ ask:"Ask",askHelp:"Ask about your khata, for example: “is mahine kisko kitna diya, kitna liya, kitna dena lena hai”.",askPh:"Ask anything…",send:"Send",
+ q1:"Is mahine ka poora hisab",q2:"Is hafte kisko kitna diya",q3:"Kisko kitna dena hai, kitna lena hai",q4:"Pichle mahine ka hisab",
+ colGave:"Gave (diya)",colGot:"Got (liya)",colLeft:"Balance (baki)",totalWord:"Total",overall:"Overall balance left (all time)",
+ lenaTag:"To receive (lena hai)",denaTag:"To pay (dena hai)",
+ perAll:"All time",perMonth:"This month",perLastMonth:"Last month",perWeek:"This week",perLastWeek:"Last week",perToday:"Today",perYest:"Yesterday",
+ noEntries:"No entries in this period.",thinking:"Thinking…",aiErr:"AI error:",
+ noUnderstand:"I could not understand that. Try: “is mahine ka hisab”, “Riyaz ko kitna diya”, “kisko kitna dena hai”. To ask anything, add a free Gemini key in Settings.",
+ aiTitle:"AI assistant (optional)",aiNote:"Questions about periods and people work without this. For free-form questions, paste a free Gemini API key from aistudio.google.com. When AI is used, your entries are sent to Google to answer.",aiAll:"Use AI for every question"},
 hi:{app:"खाता",home:"लोग",add:"जोड़ें",hist:"इतिहास",set:"सेटिंग",
  gave:"आपने दिए",got:"आपको मिले",theyOwe:"उन्हें आपको देना है",youOwe:"आपको उन्हें देना है",settled:"हिसाब बराबर",
  totalOwed:"लेना है",totalOwe:"देना है",quick:"जल्दी एंट्री",quickPh:"जैसे: रमेश को 500 दिए चाय",parse:"फ़ॉर्म भरें",
@@ -85,7 +97,15 @@ hi:{app:"खाता",home:"लोग",add:"जोड़ें",hist:"इति
  lastBackup:"पिछला बैकअप",never:"कभी नहीं",importsSoon:"PhonePe स्क्रीनशॉट/PDF इम्पोर्ट: अगले चरण में।",
  textHelp:"जो दिया या मिला, लिखें — एक या कई",textPh:"आज 500 रियाज़ को दिए 200 अमन को",check:"जाँचें",examples:"उदाहरण",
  noParse:"कोई राशि नहीं मिली। ऐसे लिखें: आज 500 रियाज़ को दिए",checkHelp:"विवरण जाँचें, गलती हो तो सुधारें, फिर सेव करें।",saveAll:"सब सेव करें",editText:"टेक्स्ट बदलें",
- netLabel:"कुल बचा (लेना − देना)",secReceive:"लेना है",secPay:"देना है",secSettled:"हिसाब बराबर"}
+ netLabel:"कुल बचा (लेना − देना)",secReceive:"लेना है",secPay:"देना है",secSettled:"हिसाब बराबर",
+ ask:"पूछें",askHelp:"अपने खाते के बारे में पूछें, जैसे: “is mahine kisko kitna diya, kitna liya, kitna dena lena hai” या “इस महीने का हिसाब”।",askPh:"कुछ भी पूछें…",send:"भेजें",
+ q1:"इस महीने का पूरा हिसाब",q2:"इस हफ़्ते किसको कितना दिया",q3:"किसको कितना देना है, कितना लेना है",q4:"पिछले महीने का हिसाब",
+ colGave:"दिए",colGot:"मिले",colLeft:"बाकी",totalWord:"कुल",overall:"कुल बाकी हिसाब (अब तक)",
+ lenaTag:"लेना है",denaTag:"देना है",
+ perAll:"अब तक",perMonth:"इस महीने",perLastMonth:"पिछले महीने",perWeek:"इस हफ़्ते",perLastWeek:"पिछले हफ़्ते",perToday:"आज",perYest:"कल",
+ noEntries:"इस अवधि में कोई एंट्री नहीं।",thinking:"सोच रहा हूँ…",aiErr:"AI त्रुटि:",
+ noUnderstand:"मैं समझ नहीं पाया। ऐसे पूछें: “इस महीने का हिसाब”, “Riyaz ko kitna diya”, “किसको कितना देना है”। कुछ भी पूछने के लिए सेटिंग में मुफ़्त Gemini key डालें।",
+ aiTitle:"AI असिस्टेंट (वैकल्पिक)",aiNote:"अवधि और व्यक्ति वाले सवाल इसके बिना भी चलते हैं। कुछ भी पूछने के लिए aistudio.google.com से मुफ़्त Gemini API key डालें। AI इस्तेमाल होने पर आपकी एंट्री जवाब देने के लिए Google को भेजी जाती हैं।",aiAll:"हर सवाल के लिए AI इस्तेमाल करें"}
 };
 let lang=localStorage.getItem("lang")||((navigator.language||"").startsWith("hi")?"hi":"en");
 const t=k=>T[lang][k]||k;
@@ -202,7 +222,7 @@ function parseFree(text){
 
 /* ---------- state ---------- */
 let tab="home",txs=[],personView=null,hist={q:"",range:"all"};
-let add={text:"",rows:null};
+let add={text:"",rows:null},chat=[];
 
 function balances(list){
  const m={};
@@ -298,18 +318,106 @@ function vSet(){
   <button style="width:100%;margin-bottom:10px" onclick="exportData()">${t("export")}</button>
   <button class="ghost" style="width:100%" onclick="document.getElementById('imp').click()">${t("import")}</button>
   <input id="imp" type="file" accept="application/json,.json" class="hidden" onchange="importData(this.files[0])"></div>
+  <div class="card"><b>🤖 ${t("aiTitle")}</b><p class="mute">${t("aiNote")}</p>
+  <input id="gk" type="password" placeholder="Gemini API key" value="${esc(localStorage.getItem("gkey")||"")}" autocomplete="off">
+  <input id="gm" placeholder="gemini-2.5-flash" value="${esc(localStorage.getItem("gmodel")||"")}">
+  <label class="mute" style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><input type="checkbox" id="ga" style="width:auto;margin:0" ${localStorage.getItem("aiall")==="1"?"checked":""}> ${t("aiAll")}</label>
+  <button style="width:100%" onclick="saveAI()">${t("save")}</button></div>
   <p class="mute">${t("install")}</p>`;
 }
 
 function render(){
  document.documentElement.lang=lang;
  document.getElementById("title").textContent=t("app");
- for(const k of ["home","add","hist","set"]){
-  const b=document.getElementById("n-"+k);b.textContent=({home:"👥 ",add:"➕ ",hist:"🔎 ",set:"⚙️ "}[k])+t(k);
+ for(const k of ["home","add","ask","hist","set"]){
+  const b=document.getElementById("n-"+k);b.innerHTML=({home:"👥",add:"➕",ask:"🤖",hist:"🔎",set:"⚙️"}[k])+"<br>"+t(k);
   b.className=tab===k?"on":"";b.onclick=()=>{tab=k;if(k!=="home")personView=null;render()};
  }
- const v={home:vHome,add:vAdd,hist:vHist,set:vSet}[tab]();
+ const v={home:vHome,add:vAdd,ask:vAsk,hist:vHist,set:vSet}[tab]();
  document.getElementById("app").innerHTML=v;
+}
+
+/* ---------- ask: offline engine + optional Gemini ---------- */
+const K_GAVE=/\b(diya|diye|dia|pay|paid|gave|give|sent|bheja|bheje)\b|दिया|दिए|दिये|भेजा/;
+const K_GOT=/\b(liya|liye|mile|mila|received|got|aaya|aaye)\b|लिया|लिये|लिए|मिले|मिला|आया/;
+const K_BAL=/\b(dena|lena|baki|baaki|bacha|balance|owe|owed|hisab|hisaab|summary|sab|sb|sabka|total)\b|देना|लेना|बाकी|बचा|हिसाब|सब/;
+const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function periodOf(L){
+ const now=new Date(),has=r=>r.test(L);
+ const MON=/(mahin|महीन|month)/,WEEK=/(hafte|hafta|haftey|हफ्त|हफ़्त|week)/,LAST=/(pichl|pichhl|पिछल|last|previous)/;
+ if(has(MON)&&has(LAST)){const a=new Date(now.getFullYear(),now.getMonth()-1,1),b=new Date(now.getFullYear(),now.getMonth(),0);return{key:"lm",from:ymd(a),to:ymd(b),label:t("perLastMonth")}}
+ if(has(WEEK)&&has(LAST)){const w=startOfWeek(now);const a=new Date(w);a.setDate(a.getDate()-7);const b=new Date(w);b.setDate(b.getDate()-1);return{key:"lw",from:ymd(a),to:ymd(b),label:t("perLastWeek")}}
+ if(has(MON)){const a=new Date(now.getFullYear(),now.getMonth(),1);return{key:"m",from:ymd(a),to:ymd(now),label:t("perMonth")}}
+ if(has(WEEK)){return{key:"w",from:ymd(startOfWeek(now)),to:ymd(now),label:t("perWeek")}}
+ if(has(/\b(kal|yesterday)\b|कल/)){const d=new Date(now);d.setDate(d.getDate()-1);return{key:"y",from:ymd(d),to:ymd(d),label:t("perYest")}}
+ if(has(/\b(aaj|today)\b|आज/)){return{key:"t",from:ymd(now),to:ymd(now),label:t("perToday")}}
+ return{key:"all",from:"0000-00-00",to:"9999-99-99",label:t("perAll")};
+}
+function personsIn(L){
+ const toks=new Set(L.split(/[^a-z0-9\u0900-\u097f]+/).filter(Boolean));
+ return balances(txs).filter(b=>b.name.toLowerCase().split(" ").every(w=>toks.has(w))).map(b=>b.name);
+}
+function offlineAnswer(q){
+ const L=q.toLowerCase(),per=periodOf(L),people=personsIn(L);
+ const g=K_GAVE.test(L),r=K_GOT.test(L),bal=K_BAL.test(L);
+ if(!(g||r||bal||per.key!=="all"||people.length))return null;
+ const both=(g&&r)||(!g&&!r);
+ const showGave=g||both,showGot=r||both,showBal=bal||both;
+ const sel=people.length?txs.filter(x=>people.some(p=>key(p)===key(x.person))):txs;
+ const inP=sel.filter(x=>x.date>=per.from&&x.date<=per.to);
+ const m={};
+ for(const x of inP){const k=key(x.person);const a=m[k]||(m[k]={name:norm(x.person),gave:0,got:0});a[x.dir]+=x.amount}
+ const agg=Object.values(m).sort((a,b)=>(b.gave+b.got)-(a.gave+a.got));
+ const tg=agg.reduce((s,a)=>s+a.gave,0),tr=agg.reduce((s,a)=>s+a.got,0);
+ let out=`<div class="ans"><b>${per.label}${people.length?" · "+people.map(esc).join(", "):""}</b>`;
+ if(!agg.length)out+=`<p class="mute">${t("noEntries")}</p>`;
+ else{
+  out+=agg.map(a=>`<div class="row"><b>${esc(a.name)}</b><span style="text-align:right">${showGave&&(a.gave>0||!both)?`<span class="neg">${t("colGave")}: ${inr(a.gave)}</span>`:""}${showGave&&showGot&&a.gave>0&&a.got>0?"<br>":""}${showGot&&(a.got>0||!both)?`<span class="pos">${t("colGot")}: ${inr(a.got)}</span>`:""}</span></div>`).join("");
+  out+=`<div class="row" style="font-weight:700"><span>${t("totalWord")}</span><span style="text-align:right">${showGave?`<span class="neg">${t("colGave")}: ${inr(tg)}</span>`:""}${showGave&&showGot?"<br>":""}${showGot?`<span class="pos">${t("colGot")}: ${inr(tr)}</span>`:""}</span></div>`;
+ }
+ if(showBal){
+  const bs=balances(sel),rec=bs.filter(b=>b.net>0.005),pay=bs.filter(b=>b.net<-0.005);
+  const sum=a=>a.reduce((s,b)=>s+Math.abs(b.net),0);
+  const blk=(title,list,cls)=>`<div class="row" style="margin-top:10px"><b>${title}</b><b class="${cls}">${inr(sum(list))}</b></div>`+(list.length?list.map(b=>`<div class="row"><span>${esc(b.name)}</span><span class="${cls}">${inr(Math.abs(b.net))}</span></div>`).join(""):`<div class="mute">—</div>`);
+  out+=`<div class="mute" style="margin-top:12px">${t("overall")}</div>`+blk(t("lenaTag"),rec,"pos")+blk(t("denaTag"),pay,"neg");
+ }
+ return out+"</div>";
+}
+const aiKey=()=>(localStorage.getItem("gkey")||"").trim();
+async function geminiAnswer(q){
+ const model=(localStorage.getItem("gmodel")||"gemini-2.5-flash").trim();
+ const data=txs.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,600).map(x=>`${x.date}|${x.dir==="gave"?"GAVE":"GOT"}|${x.person}|${x.amount}|${x.note||""}`).join("\n");
+ const sys="You are an assistant inside a personal khata (money ledger) app. Today is "+today()+". Each data line is date|direction|person|amount|note. GAVE = the user gave/paid money to that person. GOT = the user received money from that person. For each person, balance = sum(GAVE) - sum(GOT): positive means the person owes the user (lena hai), negative means the user owes the person (dena hai). Use only this data, add up carefully and show exact rupee amounts. Answer briefly in the same language as the question (Hindi, English or Hinglish).";
+ const res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":aiKey()},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{role:"user",parts:[{text:"DATA:\n"+data+"\n\nQUESTION: "+q}]}]})});
+ const j=await res.json().catch(()=>({}));
+ if(!res.ok)throw new Error((j.error&&j.error.message)||("HTTP "+res.status));
+ const p=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts;
+ return p?p.map(x=>x.text||"").join(""):"(no answer)";
+}
+function vAsk(){
+ const qs=[t("q1"),t("q2"),t("q3"),t("q4")];
+ return `<div class="chips">${qs.map(q=>`<button onclick="askText(${esc(JSON.stringify(q))})">${esc(q)}</button>`).join("")}</div>
+  <div>${chat.length?chat.map(m=>`<div class="card ${m.r==="u"?"me":""}">${m.h}</div>`).join(""):`<div class="card mute">${t("askHelp")}</div>`}</div>
+  <div class="row" style="gap:8px"><input id="aq" placeholder="${esc(t("askPh"))}" onkeydown="if(event.key==='Enter')askNow()" style="margin:0"><button onclick="askNow()">${t("send")}</button></div>`;
+}
+function askNow(){const i=document.getElementById("aq");const q=i.value;i.value="";askText(q)}
+async function askText(q){
+ q=(q||"").trim();if(!q)return;
+ chat.push({r:"u",h:esc(q)});
+ const useAll=aiKey()&&localStorage.getItem("aiall")==="1";
+ const off=useAll?null:offlineAnswer(q);
+ if(off){chat.push({r:"a",h:off})}
+ else if(aiKey()){
+  const m={r:"a",h:esc(t("thinking"))};chat.push(m);render();
+  try{m.h=esc(await geminiAnswer(q)).replace(/\n/g,"<br>")}catch(e){m.h=esc(t("aiErr")+" "+(e.message||e))}
+ }else chat.push({r:"a",h:esc(t("noUnderstand"))});
+ render();window.scrollTo(0,document.body.scrollHeight);
+}
+function saveAI(){
+ localStorage.setItem("gkey",document.getElementById("gk").value.trim());
+ localStorage.setItem("gmodel",document.getElementById("gm").value.trim());
+ localStorage.setItem("aiall",document.getElementById("ga").checked?"1":"0");
+ toast(t("saved"));
 }
 
 /* ---------- actions ---------- */
