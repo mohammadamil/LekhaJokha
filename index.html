@@ -19,7 +19,7 @@ main{padding:14px;max-width:640px;margin:0 auto}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .mute{color:var(--mute);font-size:14px}
 .pos{color:var(--green);font-weight:700}.neg{color:var(--red);font-weight:700}
-input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;margin:4px 0 10px}
+input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;margin:4px 0 10px}
 button{font:inherit;border:0;border-radius:10px;padding:12px 16px;background:var(--brand);color:#fff;font-weight:600;cursor:pointer}
 @media(prefers-color-scheme:dark){button{color:#06201c}}
 button.ghost{background:transparent;color:var(--brand);border:1px solid var(--line)}
@@ -65,7 +65,9 @@ en:{app:"Khata",home:"People",add:"Add",hist:"History",set:"Settings",
  needFields:"Enter a person and an amount.",saved:"Saved",
  install:"To install: browser menu → Add to Home screen.",
  gaveTo:"Gave to",gotFrom:"Got from",tx:"transactions",back:"Back",
- lastBackup:"Last backup",never:"never",importsSoon:"PhonePe screenshot/PDF import: coming next."},
+ lastBackup:"Last backup",never:"never",importsSoon:"PhonePe screenshot/PDF import: coming next.",
+ textHelp:"Type what you paid or received — one or many",textPh:"aaj 500 riyaz ko diye 200 aman ko",check:"Check",examples:"Examples",
+ noParse:"Could not find an amount. Try: aaj 500 riyaz ko diye",checkHelp:"Check the details, fix anything wrong, then save.",saveAll:"Save all",editText:"Edit text"},
 hi:{app:"खाता",home:"लोग",add:"जोड़ें",hist:"इतिहास",set:"सेटिंग",
  gave:"आपने दिए",got:"आपको मिले",theyOwe:"उन्हें आपको देना है",youOwe:"आपको उन्हें देना है",settled:"हिसाब बराबर",
  totalOwed:"लेना है",totalOwe:"देना है",quick:"जल्दी एंट्री",quickPh:"जैसे: रमेश को 500 दिए चाय",parse:"फ़ॉर्म भरें",
@@ -79,7 +81,9 @@ hi:{app:"खाता",home:"लोग",add:"जोड़ें",hist:"इति
  needFields:"व्यक्ति और राशि भरें।",saved:"सेव हो गया",
  install:"इंस्टॉल करने के लिए: ब्राउज़र मेन्यू → Add to Home screen।",
  gaveTo:"किसे दिए",gotFrom:"किससे मिले",tx:"लेन-देन",back:"वापस",
- lastBackup:"पिछला बैकअप",never:"कभी नहीं",importsSoon:"PhonePe स्क्रीनशॉट/PDF इम्पोर्ट: अगले चरण में।"}
+ lastBackup:"पिछला बैकअप",never:"कभी नहीं",importsSoon:"PhonePe स्क्रीनशॉट/PDF इम्पोर्ट: अगले चरण में।",
+ textHelp:"जो दिया या मिला, लिखें — एक या कई",textPh:"आज 500 रियाज़ को दिए 200 अमन को",check:"जाँचें",examples:"उदाहरण",
+ noParse:"कोई राशि नहीं मिली। ऐसे लिखें: आज 500 रियाज़ को दिए",checkHelp:"विवरण जाँचें, गलती हो तो सुधारें, फिर सेव करें।",saveAll:"सब सेव करें",editText:"टेक्स्ट बदलें"}
 };
 let lang=localStorage.getItem("lang")||((navigator.language||"").startsWith("hi")?"hi":"en");
 const t=k=>T[lang][k]||k;
@@ -117,31 +121,86 @@ function toast(m){const e=document.createElement("div");e.textContent=m;
  e.style.cssText="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:20px;z-index:20";
  document.body.appendChild(e);setTimeout(()=>e.remove(),1800)}
 
-/* ---------- quick-entry parser (Hindi + English) ---------- */
-const GAVE=["paid","pay","gave","give","sent","send","diye","diya","दिए","दिये","दिया","भेजे","भेजा","चुकाए","चुकाया"];
-const GOT=["received","got","get","recd","mile","mila","मिले","मिला","लिए","लिये","लिया","आए","आया"];
-const STOP=["to","from","for","ko","se","ka","ki","ke","को","से","का","की","के","रुपये","rupees","rs","inr","₹","by","paid","ne","ने"];
-function parseQuick(text){
- const out={person:"",amount:"",dir:null,note:""};
- let s=text.replace(/[,]/g,"");
- const m=s.match(/(\d+(?:\.\d+)?)/);
- if(m){out.amount=m[1];s=s.replace(m[0]," ")}
- const words=norm(s).split(" ").filter(Boolean);
- const rest=[];
- for(const w of words){
-  const lw=w.toLowerCase().replace(/[.:;!?]/g,"");
-  if(GAVE.includes(lw)){out.dir=out.dir||"gave";continue}
-  if(GOT.includes(lw)){out.dir=out.dir||"got";continue}
-  if(STOP.includes(lw)||lw==="₹"||lw==="rs")continue;
-  rest.push(w);
+/* ---------- free-text parser (Hinglish / Hindi / English) ---------- */
+const W=s=>new Set(s.split(" "));
+const V_GAVE=W("paid pay gave give sent send diye diya dia dediye dedia bheje bheja chukaye chukaya दिए दिये दिया भेजे भेजा चुकाए चुकाया");
+const V_GOT=W("received recd got mile mila mili aaye aaya मिले मिला मिली आए आया लिए लिये लिया liye liya");
+const P_TO=W("ko को"),P_FROM=W("se से");
+const D_OFF=new Map([["aaj",0],["आज",0],["today",0],["kal",1],["कल",1],["yesterday",1],["parso",2],["parson",2],["परसों",2],["परसो",2]]);
+const THOU=W("k hazar hazaar हज़ार हजार thousand");
+const FILL=W("aur and or phir fir then rs rupees rupaye rupay रुपये रुपए रु ₹ ka ki ke का की के hai tha the me mein में bhi और for");
+const NUM=/^(?:₹|rs\.?|inr)?(\d+(?:\.\d+)?)(k)?(?:\/-|rs|rupees|rupaye|रुपये|रुपए|रु|₹)?$/i;
+function titleCase(s){return s.split(" ").map(w=>/^[a-z]/i.test(w)?w[0].toUpperCase()+w.slice(1).toLowerCase():w).join(" ")}
+function dateMinus(n){const d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function parseFree(text){
+ const s=text.replace(/[०-९]/g,c=>"०१२३४५६७८९".indexOf(c)).replace(/(\d),(?=\d)/g,"$1")
+  .replace(/[;,]+/g," ; ").replace(/\n+/g," ;; ").replace(/[()"!?]/g," ").replace(/\.(?=\s|$)/g," ");
+ const raw=s.split(/\s+/).filter(Boolean);
+ const tk=[];let seg=0;const segOwn=[],segHard=[false];const P=o=>{o.seg=seg;tk.push(o)};
+ for(let i=0;i<raw.length;i++){
+  const w=raw[i],lw=w.toLowerCase();let m;
+  if(w===";"||w===";;"){seg++;segHard[seg]=(w===";;");P({t:"sep"});continue}
+  if(D_OFF.has(lw)){if(segOwn[seg]===undefined)segOwn[seg]=D_OFF.get(lw);P({t:"stop"});continue}
+  if((m=lw.match(NUM))){
+   let v=parseFloat(m[1]);
+   if(m[2])v*=1000;
+   else if(raw[i+1]&&THOU.has(raw[i+1].toLowerCase())){v*=1000;i++}
+   P({t:"num",v});continue}
+  if((lw==="liye"||lw==="लिए"||lw==="लिये")&&raw[i-1]&&(raw[i-1].toLowerCase()==="ke"||raw[i-1]==="के")){P({t:"stop"});continue}
+  if(V_GAVE.has(lw)){P({t:"verb",dir:"gave"});continue}
+  if(V_GOT.has(lw)){P({t:"verb",dir:"got"});continue}
+  if(lw==="ne"||lw==="ने"){P({t:"part",dir:"got",force:true});continue}
+  if(P_TO.has(lw)){P({t:"part",dir:"gave"});continue}
+  if(P_FROM.has(lw)){P({t:"part",dir:"got"});continue}
+  if(lw==="to"){P({t:"epart",dir:"gave"});continue}
+  if(lw==="from"){P({t:"epart",dir:"got"});continue}
+  if(FILL.has(lw)){P({t:"stop"});continue}
+  P({t:"word",w});
  }
- if(rest.length){out.person=rest[0];out.note=rest.slice(1).join(" ")}
- return out;
+ // names: word(s) before ko/se/ne, or after English to/from
+ const used=new Set(),names=[];
+ tk.forEach((x,i)=>{
+  if(x.t==="part"){
+   const ws=[];let j=i-1;
+   while(j>=0&&tk[j].t==="word"&&!used.has(j)&&ws.length<2){ws.unshift(tk[j].w);used.add(j);j--}
+   if(ws.length)names.push({from:j+1,to:i,name:ws.join(" "),dir:x.dir,force:x.force});
+  }else if(x.t==="epart"){
+   const ws=[];let j=i+1;
+   while(j<tk.length&&tk[j].t==="word"&&!used.has(j)&&ws.length<2){ws.push(tk[j].w);used.add(j);j++}
+   if(ws.length)names.push({from:i,to:j-1,name:ws.join(" "),dir:x.dir});
+  }
+ });
+ const nums=[];tk.forEach((x,i)=>{if(x.t==="num")nums.push({idx:i,v:x.v})});
+ // pair names with amounts
+ const pairs=[];
+ if(names.length===nums.length){names.forEach((n,i)=>pairs.push({n,u:nums[i]}))}
+ else{
+  const c=[];names.forEach((n,a)=>nums.forEach((u,b)=>c.push({a,b,d:Math.min(Math.abs(n.from-u.idx),Math.abs(n.to-u.idx))})));
+  c.sort((x,y)=>x.d-y.d);
+  const ua=new Set(),ub=new Set();
+  for(const e of c){if(ua.has(e.a)||ub.has(e.b))continue;ua.add(e.a);ub.add(e.b);pairs.push({n:names[e.a],u:nums[e.b]})}
+  nums.forEach((u,b)=>{if(!ub.has(b))pairs.push({n:null,u})});
+ }
+ const rows=pairs.map(p=>({p,lo:Math.min(p.u.idx,p.n?p.n.from:p.u.idx),hi:Math.max(p.u.idx,p.n?p.n.to:p.u.idx),verb:null}));
+ rows.sort((a,b)=>a.lo-b.lo);
+ // each verb (diye / mile ...) goes to the nearest entry
+ tk.forEach((x,i)=>{
+  if(x.t!=="verb")return;
+  let best=null,bd=1e9;
+  rows.forEach(r=>{const d=i<r.lo?r.lo-i:i>r.hi?i-r.hi:0;if(d<bd){bd=d;best=r}});
+  if(best&&!best.verb)best.verb=x.dir;
+ });
+ const segOff=[];for(let s=0;s<=seg;s++){segOff[s]=segOwn[s]!==undefined?segOwn[s]:(!segHard[s]&&s>0?segOff[s-1]:0)}
+ let prev="gave";
+ return rows.map(r=>{
+  const dir=(r.p.n&&r.p.n.force)?"got":(r.verb||(r.p.n&&r.p.n.dir)||prev);prev=dir;
+  return {dir,person:r.p.n?titleCase(r.p.n.name):"",amount:r.p.u.v,date:dateMinus(segOff[tk[r.lo].seg]||0),note:""};
+ });
 }
 
 /* ---------- state ---------- */
 let tab="home",txs=[],personView=null,hist={q:"",range:"all"};
-let form={dir:"gave",person:"",amount:"",date:today(),note:""};
+let add={text:"",rows:null};
 
 function balances(list){
  const m={};
@@ -185,19 +244,23 @@ function vHome(){
   bs.map(b=>`<div class="card" style="cursor:pointer" onclick="personView='${key(b.name).replace(/'/g,"\\'")}';render()"><div class="row"><div><b>${esc(b.name)}</b><div class="mute">${b.n} ${t("tx")} · ${b.last}</div></div>${balText(b.net)}</div></div>`).join("");
 }
 function vAdd(){
- return `<div class="card"><label class="mute">${t("quick")}</label>
-  <input id="q" placeholder="${esc(t("quickPh"))}" onkeydown="if(event.key==='Enter')applyQuick()">
-  <button class="ghost" onclick="applyQuick()">${t("parse")}</button></div>
-  <div class="card">
-  <div class="seg"><button class="gave ${form.dir==="gave"?"on":""}" onclick="setDir('gave')">${t("gave")}</button>
-  <button class="got ${form.dir==="got"?"on":""}" onclick="setDir('got')">${t("got")}</button></div>
-  <label class="mute">${t("person")}</label><input id="f-person" list="people" value="${esc(form.person)}" autocomplete="off">
-  <datalist id="people">${balances(txs).map(b=>`<option value="${esc(b.name)}">`).join("")}</datalist>
-  <label class="mute">${t("amount")}</label><input id="f-amount" type="number" inputmode="decimal" min="0" step="any" value="${esc(form.amount)}">
-  <label class="mute">${t("date")}</label><input id="f-date" type="date" value="${form.date}">
-  <label class="mute">${t("note")}</label><input id="f-note" value="${esc(form.note)}">
-  <button style="width:100%" onclick="saveForm()">${t("save")}</button></div>
+ if(!add.rows)return `<div class="card"><label class="mute">${t("textHelp")}</label>
+  <textarea id="q" rows="4" placeholder="${esc(t("textPh"))}">${esc(add.text)}</textarea>
+  <button style="width:100%" onclick="checkText()">${t("check")}</button></div>
+  <div class="card mute"><b>${t("examples")}</b><br>• aaj 500 riyaz ko diye 200 aman ko<br>• sita se 300 mile<br>• kal 1200 ramesh ko diye<br>• रमेश को 500 दिए, सीता से 200 मिले<br>• paid 250 to Imran</div>
   <p class="mute">${t("importsSoon")}</p>`;
+ return `<p class="mute">${t("checkHelp")}</p>`+add.rows.map((r,i)=>{
+  const badP=!norm(r.person),badA=!(r.amount>0);
+  return `<div class="card">
+   <div class="seg"><button class="gave ${r.dir==="gave"?"on":""}" onclick="rowDir(${i},'gave')">${t("gave")}</button>
+   <button class="got ${r.dir==="got"?"on":""}" onclick="rowDir(${i},'got')">${t("got")}</button></div>
+   <input list="people" value="${esc(r.person)}" placeholder="${esc(t("person"))}" oninput="rowSet(${i},'person',this.value)" style="${badP?"border-color:var(--red)":""}">
+   <div class="row" style="gap:8px"><input type="number" inputmode="decimal" value="${r.amount||""}" placeholder="${esc(t("amount"))}" oninput="rowSet(${i},'amount',this.value)" style="${badA?"border-color:var(--red)":""}">
+   <input type="date" value="${r.date}" oninput="rowSet(${i},'date',this.value)"></div>
+   <button class="ghost" style="padding:6px 12px;font-size:13px" onclick="rowDel(${i})">${t("del")}</button></div>`}).join("")+
+  `<datalist id="people">${balances(txs).map(b=>`<option value="${esc(b.name)}">`).join("")}</datalist>
+  <button style="width:100%;margin-bottom:10px" onclick="saveAll()">${t("saveAll")} (${add.rows.length})</button>
+  <button class="ghost" style="width:100%" onclick="editText()">${t("editText")}</button>`;
 }
 function filtered(){
  const q=hist.q.toLowerCase();
@@ -242,28 +305,25 @@ function render(){
 }
 
 /* ---------- actions ---------- */
-function setDir(d){readForm();form.dir=d;render()}
-function readForm(){
- const g=id=>document.getElementById(id);
- if(g("f-person")){form.person=g("f-person").value;form.amount=g("f-amount").value;form.date=g("f-date").value;form.note=g("f-note").value}
+function checkText(){
+ add.text=document.getElementById("q").value;
+ const rows=parseFree(add.text);
+ if(!rows.length){toast(t("noParse"));return}
+ add.rows=rows;render();
 }
-function applyQuick(){
- const p=parseQuick(document.getElementById("q").value);
- readForm();
- if(p.person)form.person=p.person;if(p.amount)form.amount=p.amount;if(p.dir)form.dir=p.dir;if(p.note)form.note=p.note;
- render();
-}
-function addFor(name){form={dir:"gave",person:name,amount:"",date:today(),note:""};tab="add";render()}
-async function saveForm(){
- readForm();
- const amt=parseFloat(form.amount);
- if(!norm(form.person)||!(amt>0)){toast(t("needFields"));return}
- // reuse existing spelling of a known person (case-insensitive)
- const known=txs.find(x=>key(x.person)===key(form.person));
- await putTx({id:uid(),person:known?known.person:norm(form.person),dir:form.dir,amount:amt,date:form.date||today(),note:norm(form.note),created:Date.now()});
- const keepDir=form.dir;
- form={dir:keepDir,person:"",amount:"",date:today(),note:""};
- await load();tab="home";personView=null;toast(t("saved"));render();
+function editText(){add.rows=null;render()}
+function rowDir(i,d){add.rows[i].dir=d;render()}
+function rowSet(i,k,v){add.rows[i][k]=k==="amount"?parseFloat(v):v}
+function rowDel(i){add.rows.splice(i,1);if(!add.rows.length)add.rows=null;render()}
+function addFor(name){add={text:name+" ko ",rows:null};tab="add";render()}
+async function saveAll(){
+ const bad=add.rows.some(r=>!norm(r.person)||!(r.amount>0));
+ if(bad){toast(t("needFields"));render();return}
+ for(const r of add.rows){
+  const known=txs.find(x=>key(x.person)===key(r.person));
+  await putTx({id:uid(),person:known?known.person:norm(r.person),dir:r.dir,amount:r.amount,date:r.date||today(),note:norm(r.note||""),created:Date.now()});
+ }
+ add={text:"",rows:null};await load();tab="home";personView=null;toast(t("saved"));render();
 }
 async function removeTx(id){
  if(!confirm(t("delAsk")))return;
