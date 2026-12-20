@@ -67,7 +67,8 @@ en:{app:"Khata",home:"People",add:"Add",hist:"History",set:"Settings",
  gaveTo:"Gave to",gotFrom:"Got from",tx:"transactions",back:"Back",
  lastBackup:"Last backup",never:"never",importsSoon:"PhonePe screenshot/PDF import: coming next.",
  textHelp:"Type what you paid or received — one or many",textPh:"aaj 500 riyaz ko diye 200 aman ko",check:"Check",examples:"Examples",
- noParse:"Could not find an amount. Try: aaj 500 riyaz ko diye",checkHelp:"Check the details, fix anything wrong, then save.",saveAll:"Save all",editText:"Edit text"},
+ noParse:"Could not find an amount. Try: aaj 500 riyaz ko diye",checkHelp:"Check the details, fix anything wrong, then save.",saveAll:"Save all",editText:"Edit text",
+ netLabel:"Net balance (to receive − to pay)",secReceive:"To receive (lena hai)",secPay:"To pay (dena hai)",secSettled:"Settled (nothing left)"},
 hi:{app:"खाता",home:"लोग",add:"जोड़ें",hist:"इतिहास",set:"सेटिंग",
  gave:"आपने दिए",got:"आपको मिले",theyOwe:"उन्हें आपको देना है",youOwe:"आपको उन्हें देना है",settled:"हिसाब बराबर",
  totalOwed:"लेना है",totalOwe:"देना है",quick:"जल्दी एंट्री",quickPh:"जैसे: रमेश को 500 दिए चाय",parse:"फ़ॉर्म भरें",
@@ -83,7 +84,8 @@ hi:{app:"खाता",home:"लोग",add:"जोड़ें",hist:"इति
  gaveTo:"किसे दिए",gotFrom:"किससे मिले",tx:"लेन-देन",back:"वापस",
  lastBackup:"पिछला बैकअप",never:"कभी नहीं",importsSoon:"PhonePe स्क्रीनशॉट/PDF इम्पोर्ट: अगले चरण में।",
  textHelp:"जो दिया या मिला, लिखें — एक या कई",textPh:"आज 500 रियाज़ को दिए 200 अमन को",check:"जाँचें",examples:"उदाहरण",
- noParse:"कोई राशि नहीं मिली। ऐसे लिखें: आज 500 रियाज़ को दिए",checkHelp:"विवरण जाँचें, गलती हो तो सुधारें, फिर सेव करें।",saveAll:"सब सेव करें",editText:"टेक्स्ट बदलें"}
+ noParse:"कोई राशि नहीं मिली। ऐसे लिखें: आज 500 रियाज़ को दिए",checkHelp:"विवरण जाँचें, गलती हो तो सुधारें, फिर सेव करें।",saveAll:"सब सेव करें",editText:"टेक्स्ट बदलें",
+ netLabel:"कुल बचा (लेना − देना)",secReceive:"लेना है",secPay:"देना है",secSettled:"हिसाब बराबर"}
 };
 let lang=localStorage.getItem("lang")||((navigator.language||"").startsWith("hi")?"hi":"en");
 const t=k=>T[lang][k]||k;
@@ -237,11 +239,17 @@ function vHome(){
    ${list.map(x=>txRow(x,false)).join("")}`;
  }
  const bs=balances(txs);
- const recv=bs.filter(b=>b.net>0).reduce((a,b)=>a+b.net,0),pay=bs.filter(b=>b.net<0).reduce((a,b)=>a-b.net,0);
  if(!bs.length)return `<div class="card mute">${t("noPeople")}</div>`;
- return `<div class="sum"><div class="card"><div class="mute">${t("totalOwed")}</div><div class="big pos">${inr(recv)}</div></div>
-  <div class="card"><div class="mute">${t("totalOwe")}</div><div class="big neg">${inr(pay)}</div></div></div>`+
-  bs.map(b=>`<div class="card" style="cursor:pointer" onclick="personView='${key(b.name).replace(/'/g,"\\'")}';render()"><div class="row"><div><b>${esc(b.name)}</b><div class="mute">${b.n} ${t("tx")} · ${b.last}</div></div>${balText(b.net)}</div></div>`).join("");
+ const rec=bs.filter(b=>b.net>0.005),pay=bs.filter(b=>b.net<-0.005),set=bs.filter(b=>Math.abs(b.net)<=0.005);
+ const sum=a=>a.reduce((s,b)=>s+Math.abs(b.net),0);
+ const row=b=>`<div class="card" style="cursor:pointer" onclick="personView='${key(b.name).replace(/'/g,"\\'")}';render()"><div class="row"><div><b>${esc(b.name)}</b>
+  <div class="mute">${t("gave")} ${inr(b.gave)} · ${t("got")} ${inr(b.got)}</div><div class="mute">${b.n} ${t("tx")} · ${b.last}</div></div>${balText(b.net)}</div></div>`;
+ const sec=(title,list,cls)=>list.length?`<div class="row" style="margin:16px 2px 8px"><b>${title} (${list.length})</b><b class="${cls}">${inr(sum(list))}</b></div>`+list.map(row).join(""):"";
+ const net=sum(rec)-sum(pay);
+ return `<div class="sum"><div class="card"><div class="mute">${t("totalOwed")}</div><div class="big pos">${inr(sum(rec))}</div></div>
+  <div class="card"><div class="mute">${t("totalOwe")}</div><div class="big neg">${inr(sum(pay))}</div></div></div>
+  <div class="card row"><span class="mute">${t("netLabel")}</span><b class="${net>=0?"pos":"neg"}">${net>=0?"+":"−"}${inr(Math.abs(net))}</b></div>`+
+  sec(t("secReceive"),rec,"pos")+sec(t("secPay"),pay,"neg")+sec(t("secSettled"),set,"mute");
 }
 function vAdd(){
  if(!add.rows)return `<div class="card"><label class="mute">${t("textHelp")}</label>
