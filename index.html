@@ -80,7 +80,8 @@ en:{app:"Khata",home:"People",add:"Add",hist:"History",set:"Settings",
  perAll:"All time",perMonth:"This month",perLastMonth:"Last month",perWeek:"This week",perLastWeek:"Last week",perToday:"Today",perYest:"Yesterday",
  noEntries:"No entries in this period.",thinking:"Thinking…",aiErr:"AI error:",
  noUnderstand:"I could not understand that. Try: “is mahine ka hisab”, “Riyaz ko kitna diya”, “kisko kitna dena hai”. To ask anything, add a free Gemini key in Settings.",
- aiTitle:"AI assistant (optional)",aiNote:"Questions about periods and people work without this. For free-form questions, paste a free Gemini API key from aistudio.google.com. When AI is used, your entries are sent to Google to answer.",aiAll:"Use AI for every question"},
+ aiTitle:"AI assistant (optional)",aiNote:"Questions about periods and people work without this. For free-form questions, paste a free Gemini API key from aistudio.google.com. When AI is used, your entries are sent to Google to answer.",aiAll:"Use AI for every question",
+ aiConsent:"To answer this, your entries (names, amounts, dates) will be sent to the app server and to Google. Continue?",aiDeclined:"Cancelled."},
 hi:{app:"खाता",home:"लोग",add:"जोड़ें",hist:"इतिहास",set:"सेटिंग",
  gave:"आपने दिए",got:"आपको मिले",theyOwe:"उन्हें आपको देना है",youOwe:"आपको उन्हें देना है",settled:"हिसाब बराबर",
  totalOwed:"लेना है",totalOwe:"देना है",quick:"जल्दी एंट्री",quickPh:"जैसे: रमेश को 500 दिए चाय",parse:"फ़ॉर्म भरें",
@@ -105,7 +106,8 @@ hi:{app:"खाता",home:"लोग",add:"जोड़ें",hist:"इति
  perAll:"अब तक",perMonth:"इस महीने",perLastMonth:"पिछले महीने",perWeek:"इस हफ़्ते",perLastWeek:"पिछले हफ़्ते",perToday:"आज",perYest:"कल",
  noEntries:"इस अवधि में कोई एंट्री नहीं।",thinking:"सोच रहा हूँ…",aiErr:"AI त्रुटि:",
  noUnderstand:"मैं समझ नहीं पाया। ऐसे पूछें: “इस महीने का हिसाब”, “Riyaz ko kitna diya”, “किसको कितना देना है”। कुछ भी पूछने के लिए सेटिंग में मुफ़्त Gemini key डालें।",
- aiTitle:"AI असिस्टेंट (वैकल्पिक)",aiNote:"अवधि और व्यक्ति वाले सवाल इसके बिना भी चलते हैं। कुछ भी पूछने के लिए aistudio.google.com से मुफ़्त Gemini API key डालें। AI इस्तेमाल होने पर आपकी एंट्री जवाब देने के लिए Google को भेजी जाती हैं।",aiAll:"हर सवाल के लिए AI इस्तेमाल करें"}
+ aiTitle:"AI असिस्टेंट (वैकल्पिक)",aiNote:"अवधि और व्यक्ति वाले सवाल इसके बिना भी चलते हैं। कुछ भी पूछने के लिए aistudio.google.com से मुफ़्त Gemini API key डालें। AI इस्तेमाल होने पर आपकी एंट्री जवाब देने के लिए Google को भेजी जाती हैं।",aiAll:"हर सवाल के लिए AI इस्तेमाल करें",
+ aiConsent:"जवाब देने के लिए आपकी एंट्री (नाम, राशि, तारीख़) ऐप के सर्वर और Google को भेजी जाएँगी। आगे बढ़ें?",aiDeclined:"रद्द किया।"}
 };
 let lang=localStorage.getItem("lang")||((navigator.language||"").startsWith("hi")?"hi":"en");
 const t=k=>T[lang][k]||k;
@@ -383,10 +385,19 @@ function offlineAnswer(q){
  }
  return out+"</div>";
 }
+const AI_PROXY="";   // set to your Cloudflare Worker URL (see worker/README.md)
 const aiKey=()=>(localStorage.getItem("gkey")||"").trim();
+const aiReady=()=>!!(aiKey()||AI_PROXY);
 async function geminiAnswer(q){
  const model=(localStorage.getItem("gmodel")||"gemini-2.5-flash").trim();
  const data=txs.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,600).map(x=>`${x.date}|${x.dir==="gave"?"GAVE":"GOT"}|${x.person}|${x.amount}|${x.note||""}`).join("\n");
+ if(!aiKey()){
+  if(localStorage.getItem("aiconsent")!=="1"){if(!confirm(t("aiConsent")))throw new Error(t("aiDeclined"));localStorage.setItem("aiconsent","1")}
+  const r0=await fetch(AI_PROXY,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({q,data,today:today()})});
+  const j0=await r0.json().catch(()=>({}));
+  if(!r0.ok)throw new Error(j0.error||("HTTP "+r0.status));
+  return j0.answer||"(no answer)";
+ }
  const sys="You are an assistant inside a personal khata (money ledger) app. Today is "+today()+". Each data line is date|direction|person|amount|note. GAVE = the user gave/paid money to that person. GOT = the user received money from that person. For each person, balance = sum(GAVE) - sum(GOT): positive means the person owes the user (lena hai), negative means the user owes the person (dena hai). Use only this data, add up carefully and show exact rupee amounts. Answer briefly in the same language as the question (Hindi, English or Hinglish).";
  const res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":aiKey()},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{role:"user",parts:[{text:"DATA:\n"+data+"\n\nQUESTION: "+q}]}]})});
  const j=await res.json().catch(()=>({}));
@@ -404,10 +415,10 @@ function askNow(){const i=document.getElementById("aq");const q=i.value;i.value=
 async function askText(q){
  q=(q||"").trim();if(!q)return;
  chat.push({r:"u",h:esc(q)});
- const useAll=aiKey()&&localStorage.getItem("aiall")==="1";
+ const useAll=aiReady()&&localStorage.getItem("aiall")==="1";
  const off=useAll?null:offlineAnswer(q);
  if(off){chat.push({r:"a",h:off})}
- else if(aiKey()){
+ else if(aiReady()){
   const m={r:"a",h:esc(t("thinking"))};chat.push(m);render();
   try{m.h=esc(await geminiAnswer(q)).replace(/\n/g,"<br>")}catch(e){m.h=esc(t("aiErr")+" "+(e.message||e))}
  }else chat.push({r:"a",h:esc(t("noUnderstand"))});
