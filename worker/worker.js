@@ -71,7 +71,10 @@ export default {
     } catch { return json({ error: "AI service unreachable" }, 502, cors); }
 
     const j = await res.json().catch(() => ({}));
-    if (!res.ok) return json({ error: res.status === 429 ? "AI is busy right now. Try again soon." : "AI service error" }, 502, cors);
+    if (!res.ok) {
+      const detail = (j.error && j.error.message ? j.error.message : "").slice(0, 200);
+      return json({ error: res.status === 429 ? "AI is busy right now. Try again soon." : "AI service error (" + res.status + "): " + detail }, 502, cors);
+    }
     const parts = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts;
     return json({ answer: parts ? parts.map(p => p.text || "").join("") : "" }, 200, cors);
   },
