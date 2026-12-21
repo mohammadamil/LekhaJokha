@@ -385,7 +385,7 @@ function offlineAnswer(q){
  }
  return out+"</div>";
 }
-const AI_PROXY="";   // set to your Cloudflare Worker URL (see worker/README.md)
+const AI_PROXY="https://lekhajokha-ai.mohammadamil66.workers.dev";   // set to your Cloudflare Worker URL (see worker/README.md)
 const aiKey=()=>(localStorage.getItem("gkey")||"").trim();
 const aiReady=()=>!!(aiKey()||AI_PROXY);
 async function geminiAnswer(q){
